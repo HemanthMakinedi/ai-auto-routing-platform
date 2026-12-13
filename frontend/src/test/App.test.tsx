@@ -123,8 +123,8 @@ const MOCK_ROUTE_DETAIL: RoutingRequestDetail = {
       request_id_str: "req-abc-1234",
       actual_router: "hybrid",
       shadow_router: "rule_based",
-      actual_decision: { selected_tier: "small", selected_model: "gpt-4o-mini-mock", decision_reason: "Hybrid chose small" },
-      shadow_decision: { selected_tier: "medium", selected_model: "claude-sonnet-mock", decision_reason: "Rule escalated" },
+      actual_decision: { tier: "small", model: "gpt-4o-mini-mock", reason: "Hybrid chose small" },
+      shadow_decision: { tier: "medium", model: "claude-sonnet-mock", reason: "Rule escalated" },
       agreement: false,
       tier_difference: true,
       model_difference: true,
@@ -331,7 +331,7 @@ const MOCK_SIMULATION: SimulationRunItem = {
   baseline_large_latency_ms: 950.0,
   estimated_latency_savings_ms: 739.5,
   estimated_quality_impact: 0.96,
-  estimated_fallback_rate: 0.04,
+  estimated_fallback_rate: 4.0,
   summary_payload: { savings_pct: 84.0 },
   trace_data: {
     classification_outputs: [{ tier: "simple", score: 0.15 }],
@@ -550,6 +550,7 @@ describe("AI Auto-Routing Frontend Application", () => {
 
     expect(await screen.findByText("Offline Routing Simulator")).toBeInTheDocument();
     expect(await screen.findAllByText(/always_large_model/i)).not.toHaveLength(0);
+    expect(await screen.findByText("4.0%")).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Request Volume"), { target: { value: "500" } });
     fireEvent.click(screen.getByRole("button", { name: /Run Offline Simulation/i }));
@@ -567,6 +568,8 @@ describe("AI Auto-Routing Frontend Application", () => {
     expect(await screen.findByText("Shadow Routing Comparison")).toBeInTheDocument();
     expect(await screen.findByText("Actual Route (hybrid)")).toBeInTheDocument();
     expect(await screen.findByText("Shadow Route (rule_based)")).toBeInTheDocument();
+    expect(await screen.findByText("gpt-4o-mini-mock")).toBeInTheDocument();
+    expect(await screen.findByText("claude-sonnet-mock")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Fallback Analytics" }));
     expect(await screen.findByText(/Fallback & Recovery Analytics/i)).toBeInTheDocument();

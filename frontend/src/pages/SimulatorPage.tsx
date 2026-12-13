@@ -234,7 +234,7 @@ export const SimulatorPage: React.FC = () => {
             />
             <KpiCard
               title="Estimated Fallback Rate"
-              value={`${(selectedSim.estimated_fallback_rate * 100).toFixed(1)}%`}
+              value={`${selectedSim.estimated_fallback_rate.toFixed(1)}%`}
               subtitle={`${selectedSim.request_count} simulated requests`}
               accent="amber"
             />
@@ -253,6 +253,7 @@ export const SimulatorPage: React.FC = () => {
                       cx="50%"
                       cy="50%"
                       outerRadius={88}
+                      isAnimationActive={false}
                       label
                     >
                       {tierDistributionData.map((entry) => (

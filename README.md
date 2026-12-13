@@ -4,6 +4,9 @@
 
 Intelligent query complexity classification, multi-strategy model routing (`RuleBased`, `Scoring`, `Hybrid`), shadow routing validation, automatic fallback recovery, offline baseline simulation (`100` / `500` / `1000` requests vs `always_large_model`), and A/B strategy experimentation built with **FastAPI**, **SQLAlchemy**, **Alembic**, **React**, **TypeScript**, and **Recharts**.
 
+### Problem Statement
+Routing every user query—including trivial translations or basic Q&A—to expensive frontier `large` models burns 60–80% of LLM budgets unnecessarily, while naive static rules risk quality-degrading underrouting on dense prompts. **AI Auto-Routing Platform** solves this with sub-millisecond explainable complexity classification, configurable Pareto routers, non-blocking shadow drift checks, tier-escalation fallbacks, and offline counterfactual simulation.
+
 > **Portfolio Scope:** Standalone repository dedicated exclusively to **Project 3 (AI Auto-Routing Platform)** — cleanly separated from **Project 1 (LLMOps Platform)** and **Project 2 (Agent Evaluation Platform)**.
 
 ---
@@ -172,3 +175,33 @@ curl -X POST http://127.0.0.1:8000/api/v1/route \
 | **Provider Execution** | Deterministic `MockExecutionProvider` (with fault injection) + live `OpenAICompatibleProvider` | Live HTTP upstream calls require `LLM_API_KEY` and rely on single-endpoint OpenAI `/chat/completions` formatting | Add native adapters for Anthropic/Gemini REST schemas and streaming SSE token latency measurement |
 | **Database & Deployment** | Alembic + async SQLAlchemy supporting SQLite (dev) & PostgreSQL (`psycopg`, prod) with multi-stage `backend.Dockerfile`, `frontend.Dockerfile`, and `docker-compose.yml` | Docker image builds and Compose runtime startup were authored and checked statically; local container build execution requires a host Docker daemon | Run `docker compose up --build` in CI (GitHub Actions) to build and smoke-test containers on every PR |
 | **Security & Access Control** | Recursive credential redaction in prompts, artifacts, audit logs, and structured JSON logs; CORS & Pydantic validation | No user authentication/RBAC layer on admin Model Registry or Experiment endpoints | Add JWT / API-key RBAC middleware for production multi-tenant deployments |
+
+---
+
+## Project Structure
+
+```text
+ai-auto-routing-platform/
+├── backend/
+│   ├── alembic/                  # Migrations covering 15 relational tables
+│   ├── app/
+│   │   ├── api/v1/               # Routing, classification, models, evaluations, shadow, fallbacks, sim, experiments
+│   │   ├── classification/       # FeatureExtractor & weighted ComplexityClassifier
+│   │   ├── engines/              # EvaluationEngine, ShadowRoutingEngine, FallbackEngine
+│   │   ├── models/               # Registry, routing requests/artifacts, shadow, fallbacks, experiments, sim
+│   │   ├── routing/              # BaseRouter, RuleBasedRouter, ScoringRouter, HybridRouter, Registry
+│   │   └── services/             # Orchestration, SimulatorService, ExperimentService, Analytics, Audit
+│   └── tests/                    # 33 pytest suites (classification, engines, integration, security, concurrency)
+├── frontend/                     # 9 React + TypeScript + Recharts pages + Vitest + Playwright E2E
+├── docker/                       # Non-root backend Dockerfile, frontend Dockerfile, Nginx proxy
+├── docs/                         # Architecture, Routing Flow, Schema ERD, Deployment, Testing, Screenshots
+├── docker-compose.yml            # Postgres 16 + FastAPI Backend + Nginx Frontend
+├── LICENSE
+└── README.md
+```
+
+---
+
+## License
+
+Distributed under the MIT License. See [`LICENSE`](LICENSE) for details.

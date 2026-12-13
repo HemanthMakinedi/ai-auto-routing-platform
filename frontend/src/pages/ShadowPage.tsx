@@ -129,7 +129,7 @@ export const ShadowPage: React.FC = () => {
                 <YAxis tick={{ fontSize: 12, fill: "#94a3b8" }} />
                 <Tooltip />
                 <Legend />
-                <Bar dataKey="count" name="Comparisons" fill="#6366f1" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="count" name="Comparisons" fill="#6366f1" radius={[4, 4, 0, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -144,10 +144,24 @@ export const ShadowPage: React.FC = () => {
       ) : (
         <div className="space-y-4">
           {decisions.map((item) => {
-            const actualTier = String(item.actual_decision.selected_tier ?? "-");
-            const actualModel = String(item.actual_decision.selected_model ?? "-");
-            const shadowTier = String(item.shadow_decision.selected_tier ?? "-");
-            const shadowModel = String(item.shadow_decision.selected_model ?? "-");
+            const actualTier = String(
+              item.actual_decision.tier ?? item.actual_decision.selected_tier ?? "-"
+            );
+            const actualModel = String(
+              item.actual_decision.model ?? item.actual_decision.selected_model ?? "-"
+            );
+            const actualReason = String(
+              item.actual_decision.reason ?? item.actual_decision.decision_reason ?? ""
+            );
+            const shadowTier = String(
+              item.shadow_decision.tier ?? item.shadow_decision.selected_tier ?? "-"
+            );
+            const shadowModel = String(
+              item.shadow_decision.model ?? item.shadow_decision.selected_model ?? "-"
+            );
+            const shadowReason = String(
+              item.shadow_decision.reason ?? item.shadow_decision.decision_reason ?? ""
+            );
             return (
               <div
                 key={item.shadow_id}
@@ -186,7 +200,7 @@ export const ShadowPage: React.FC = () => {
                     </div>
                     <p className="text-sm font-semibold text-slate-100">{actualModel}</p>
                     <p className="mt-1 text-xs text-slate-400">
-                      {String(item.actual_decision.decision_reason ?? "")}
+                      {actualReason}
                     </p>
                   </div>
 
@@ -199,7 +213,7 @@ export const ShadowPage: React.FC = () => {
                     </div>
                     <p className="text-sm font-semibold text-slate-100">{shadowModel}</p>
                     <p className="mt-1 text-xs text-slate-400">
-                      {String(item.shadow_decision.decision_reason ?? "")}
+                      {shadowReason}
                     </p>
                   </div>
                 </div>
