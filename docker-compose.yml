@@ -1,0 +1,67 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: autorouter-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-autorouter}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-autorouter}
+      POSTGRES_DB: ${POSTGRES_DB:-autorouter}
+    ports:
+      - "5432:5432"
+    volumes:
+      - autorouter_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-autorouter} -d ${POSTGRES_DB:-autorouter}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    container_name: autorouter-backend
+    environment:
+      APP_NAME: ${APP_NAME:-AI Auto-Routing Platform}
+      APP_ENV: ${APP_ENV:-production}
+      APP_DEBUG: ${APP_DEBUG:-false}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-autorouter}:${POSTGRES_PASSWORD:-autorouter}@postgres:5432/${POSTGRES_DB:-autorouter}
+      PROVIDER_MODE: ${PROVIDER_MODE:-mock}
+      DEFAULT_ROUTER: ${DEFAULT_ROUTER:-hybrid}
+      SHADOW_ROUTER: ${SHADOW_ROUTER:-rule_based}
+      COST_WEIGHT: ${COST_WEIGHT:-0.35}
+      LATENCY_WEIGHT: ${LATENCY_WEIGHT:-0.25}
+      QUALITY_WEIGHT: ${QUALITY_WEIGHT:-0.40}
+      CONFIDENCE_THRESHOLD: ${CONFIDENCE_THRESHOLD:-0.65}
+      ROUTING_TIMEOUT_SECONDS: ${ROUTING_TIMEOUT_SECONDS:-15.0}
+      ROUTING_MAX_RETRIES: ${ROUTING_MAX_RETRIES:-2}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+      args:
+        VITE_API_BASE_URL: ""
+    container_name: autorouter-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  autorouter_pgdata:
