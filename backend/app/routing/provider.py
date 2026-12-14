@@ -172,10 +172,44 @@ class OpenAICompatibleProvider(BaseExecutionProvider):
                 trigger_type="provider_error",
             )
 
-        data = resp.json()
+        try:
+            data = resp.json()
+        except ValueError as exc:
+            raise ProviderError(
+                "Upstream returned an invalid JSON response.",
+                trigger_type="provider_error",
+            ) from exc
+
+        if not isinstance(data, dict):
+            raise ProviderError(
+                "Upstream returned an unexpected response structure.",
+                trigger_type="provider_error",
+            )
+        choices = data.get("choices")
+        if not isinstance(choices, list) or not choices:
+            raise ProviderError(
+                "Upstream response did not contain any completion choices.",
+                trigger_type="provider_error",
+            )
+        choice = choices[0]
+        message = choice.get("message") if isinstance(choice, dict) else None
+        content = message.get("content") if isinstance(message, dict) else None
+        if not isinstance(content, str):
+            raise ProviderError(
+                "Upstream completion content was missing or invalid.",
+                trigger_type="provider_error",
+            )
         usage = data.get("usage") or {}
-        choice = (data.get("choices") or [{}])[0]
-        content = (choice.get("message") or {}).get("content", "")
+        if not isinstance(usage, dict):
+            usage = {}
+        try:
+            input_tokens = max(0, int(usage.get("prompt_tokens") or 0))
+            output_tokens = max(0, int(usage.get("completion_tokens") or 0))
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ProviderError(
+                "Upstream returned invalid token usage metadata.",
+                trigger_type="provider_error",
+            ) from exc
         latency_ms = round((time.perf_counter() - start) * 1000.0, 2)
 
         return ExecutionResult(
@@ -183,8 +217,8 @@ class OpenAICompatibleProvider(BaseExecutionProvider):
             provider=model.provider,
             tier=model.tier,
             response_text=content,
-            input_tokens=int(usage.get("prompt_tokens") or 0),
-            output_tokens=int(usage.get("completion_tokens") or 0),
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
             latency_ms=latency_ms,
             source="openai_compatible",
         )

@@ -235,3 +235,33 @@ async def test_api_route_strategies_artifacts_and_immutability(
     with pytest.raises(PermissionError, match="immutable"):
         await db_session.flush()
     await db_session.rollback()
+
+
+def test_provider_response_validation_rejects_missing_choices(monkeypatch):
+    import asyncio
+    import httpx
+    from app.core.config import Settings
+    from app.routing.provider import OpenAICompatibleProvider, ProviderError
+
+    class FakeResponse:
+        status_code = 200
+        def json(self):
+            return {"choices": []}
+
+    class FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self, *args):
+            return False
+        async def post(self, *args, **kwargs):
+            return FakeResponse()
+
+    monkeypatch.setattr(httpx, "AsyncClient", FakeClient)
+    provider = OpenAICompatibleProvider(Settings(llm_api_key="test-key"))
+    model = _sample_models()[0]
+    with pytest.raises(ProviderError, match="completion choices"):
+        asyncio.run(provider.execute(
+            query="test", model=model, timeout_seconds=1
+        ))
