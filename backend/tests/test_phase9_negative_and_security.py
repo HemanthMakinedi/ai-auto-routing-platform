@@ -350,3 +350,24 @@ async def test_security_secrets_redacted_never_persisted_and_never_logged(
     assert audit_total >= 1
     assert audits[0].previous_value["llm_api_key"] == REDACTED_VALUE
     assert audits[0].new_value["llm_api_key"] == REDACTED_VALUE
+
+
+def test_secret_sanitization_covers_provider_tokens_and_inline_assignments() -> None:
+    raw = {
+        "headers": {"X-API-Key": "header-secret", "Cookie": "session=abc"},
+        "metadata": {
+            "note": "api_key=inline-secret and password: inline-password",
+            "github": "ghp_abcdefghijklmnopqrstuvwxyz123456",
+            "google": "AIza0123456789012345678901234567890123",
+        },
+        "safe": "ordinary text",
+    }
+    cleaned = sanitize_mapping(raw)
+    serialized = str(cleaned)
+    for secret in (
+        "header-secret", "session=abc", "inline-secret",
+        "inline-password", "ghp_abcdefghijklmnopqrstuvwxyz123456",
+        "AIza0123456789012345678901234567890123",
+    ):
+        assert secret not in serialized
+    assert cleaned["safe"] == "ordinary text"
