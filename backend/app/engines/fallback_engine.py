@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 from app.models.enums import FallbackAction, FallbackOutcome, ModelStatus, ModelTier
+from app.core.security import scrub_secrets
 from app.routing.base import TIER_ORDER, CandidateModelSpec
 from app.routing.provider import (
     BaseExecutionProvider,
@@ -140,7 +141,7 @@ class FallbackEngine:
                 trigger_type=trigger_type,
                 action_taken=action,
                 outcome=outcome,
-                reason=reason,
+                reason=scrub_secrets(reason),
                 original_model=failed_model.model_name,
                 fallback_model=target_spec.model_name,
                 fallback_spec=target_spec,
@@ -154,11 +155,11 @@ class FallbackEngine:
                 trigger_type=trigger_type,
                 action_taken=action,
                 outcome=FallbackOutcome.FAILED,
-                reason=f"{reason} Recovery attempt also failed: {exc}",
+                reason=scrub_secrets(f"{reason} Recovery attempt also failed: {exc}"),
                 original_model=failed_model.model_name,
                 fallback_model=target_spec.model_name,
                 fallback_spec=target_spec,
                 recovery_success=False,
                 recovery_latency_ms=elapsed_ms,
-                error_message=str(exc),
+                error_message=scrub_secrets(str(exc)),
             )
